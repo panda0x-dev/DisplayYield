@@ -29,6 +29,10 @@ enum DDCInputSource: UInt8, CaseIterable, Identifiable, Codable {
         case .usbC: return "USB-C"
         }
     }
+
+    static func fromRawVCP(_ value: UInt8) -> DDCInputSource? {
+        DDCInputSource(rawValue: value)
+    }
 }
 
 struct DisplayDevice: Identifiable, Equatable {
@@ -52,6 +56,7 @@ struct DisplayDevice: Identifiable, Equatable {
     let transportType: String
     let ioLocation: String?
     let hasDDCService: Bool
+    var currentDDCInput: DDCInputSource?
 
     var id: String { uuid }
 
@@ -62,10 +67,24 @@ struct DisplayDevice: Identifiable, Equatable {
         return productName
     }
 
+    var shortPosition: String {
+        if positionLabel.hasPrefix("Left") { return "Left" }
+        if positionLabel.hasPrefix("Right") { return "Right" }
+        if positionLabel.hasPrefix("Center") { return "Center" }
+        return positionLabel
+    }
+
+    var connectionBadge: String {
+        if let currentDDCInput {
+            return currentDDCInput.shortLabel
+        }
+        return transportType
+    }
+
     var resolutionSummary: String {
         let w = logicalWidth > 0 ? logicalWidth : pixelWidth
         let h = logicalHeight > 0 ? logicalHeight : pixelHeight
-        guard w > 0, h > 0 else { return "Signal off" }
+        guard w > 0, h > 0 else { return "Signal disconnected" }
         if refreshRate > 1 {
             return "\(w)×\(h) · \(Int(refreshRate.rounded())) Hz"
         }
@@ -89,4 +108,5 @@ struct CachedDisplayMetadata: Codable {
     let positionLabel: String
     let transportType: String
     let ioLocation: String?
+    let lastBoundsX: Double?
 }

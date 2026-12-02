@@ -6,7 +6,7 @@
   <title>DisplayYield — Yield any macOS monitor to your Windows PC</title>
   <meta name="description" content="A lightweight native macOS menu bar utility that cuts the video signal to a chosen display so your monitor automatically switches to your Windows PC on DisplayPort." />
   <meta property="og:title" content="DisplayYield — Yield any macOS monitor to your Windows PC" />
-  <meta property="og:description" content="Cut the real WindowServer video signal or switch monitor inputs via DDC/CI in one click. Native SwiftUI, zero dependencies, MIT licensed." />
+  <meta property="og:description" content="Cut the real WindowServer video signal or switch monitor inputs via Apple Silicon DDC/CI in one click. Native SwiftUI, zero dependencies, MIT licensed." />
   <meta property="og:image" content="https://panda0x-dev.github.io/DisplayYield/assets/hero-showcase.jpg" />
   <link rel="icon" type="image/png" href="assets/app-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,18 +15,17 @@
   <style>
     :root {
       --bg: #06080f;
-      --bg-elev: #0c101b;
-      --bg-card: rgba(15, 20, 34, 0.72);
+      --bg-card: rgba(14, 19, 32, 0.74);
       --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.15);
+      --border-strong: rgba(255, 255, 255, 0.16);
       --text: #f3f6fc;
-      --text-muted: #93a1be;
-      --text-dim: #62708c;
+      --text-muted: #95a4c2;
+      --text-dim: #647391;
       --mac-blue: #3b82f6;
       --mac-indigo: #6366f1;
       --win-amber: #f97316;
-      --win-gold: #fbbf24;
       --green: #22c55e;
+      --red: #f87171;
       --radius: 18px;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -36,8 +35,8 @@
     html { scroll-behavior: smooth; background: var(--bg); color: var(--text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
     body {
       background:
-        radial-gradient(900px 520px at 18% -8%, rgba(59, 130, 246, 0.18), transparent 65%),
-        radial-gradient(760px 480px at 84% 4%, rgba(249, 115, 22, 0.14), transparent 65%),
+        radial-gradient(920px 520px at 16% -8%, rgba(59, 130, 246, 0.18), transparent 65%),
+        radial-gradient(780px 500px at 86% 4%, rgba(249, 115, 22, 0.14), transparent 65%),
         var(--bg);
       min-height: 100vh;
       overflow-x: hidden;
@@ -61,7 +60,7 @@
       z-index: 50;
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      background: rgba(6, 8, 15, 0.72);
+      background: rgba(6, 8, 15, 0.76);
       border-bottom: 1px solid var(--border);
     }
     .nav-inner {
@@ -116,7 +115,7 @@
       transition: all 0.2s;
     }
     .lang-btn.active {
-      background: rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.14);
       color: var(--text);
     }
     .btn {
@@ -136,10 +135,10 @@
     .btn-primary {
       background: linear-gradient(135deg, #2563eb, #4f46e5);
       color: #fff;
-      box-shadow: 0 10px 28px rgba(59, 130, 246, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      box-shadow: 0 10px 28px rgba(59, 130, 246, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
     .btn-primary:hover {
-      box-shadow: 0 14px 34px rgba(59, 130, 246, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      box-shadow: 0 14px 34px rgba(59, 130, 246, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.3);
       transform: translateY(-1px);
     }
     .btn-secondary {
@@ -148,14 +147,14 @@
       border-color: var(--border-strong);
     }
     .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.26);
     }
     .btn-sm { padding: 7px 13px; font-size: 13px; border-radius: 10px; }
 
     /* Hero */
     .hero {
-      padding: 72px 0 44px;
+      padding: 68px 0 40px;
       text-align: center;
     }
     .pill-badge {
@@ -169,7 +168,7 @@
       color: #93c5fd;
       font-size: 12.5px;
       font-weight: 600;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
     .pill-dot {
       width: 7px;
@@ -179,7 +178,7 @@
       box-shadow: 0 0 10px var(--green);
     }
     .hero h1 {
-      font-size: clamp(2.4rem, 5.2vw, 4.1rem);
+      font-size: clamp(2.35rem, 5.1vw, 4.05rem);
       font-weight: 800;
       letter-spacing: -0.038em;
       line-height: 1.07;
@@ -193,10 +192,10 @@
       background-clip: text;
     }
     .hero p.lead {
-      font-size: clamp(1rem, 1.5vw, 1.18rem);
+      font-size: clamp(1rem, 1.45vw, 1.16rem);
       color: var(--text-muted);
       max-width: 650px;
-      margin: 0 auto 32px;
+      margin: 0 auto 30px;
       line-height: 1.65;
     }
     .hero-cta {
@@ -205,19 +204,18 @@
       justify-content: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
     .hero-meta {
       display: flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 18px;
+      gap: 16px;
       font-size: 12.5px;
       color: var(--text-dim);
-      margin-bottom: 44px;
+      margin-bottom: 42px;
     }
-    .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
     .hero-frame {
       position: relative;
       border-radius: 24px;
@@ -233,12 +231,12 @@
       object-fit: cover;
     }
 
-    /* Section Headings */
-    section { padding: 76px 0; }
+    /* Sections */
+    section { padding: 72px 0; }
     .section-head {
       text-align: center;
-      max-width: 660px;
-      margin: 0 auto 48px;
+      max-width: 680px;
+      margin: 0 auto 44px;
     }
     .eyebrow {
       font-size: 12px;
@@ -249,21 +247,18 @@
       margin-bottom: 10px;
     }
     .section-head h2 {
-      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      font-size: clamp(1.75rem, 3.2vw, 2.45rem);
       font-weight: 800;
       letter-spacing: -0.03em;
       margin-bottom: 12px;
       line-height: 1.15;
     }
-    .section-head p {
-      color: var(--text-muted);
-      font-size: 15.5px;
-    }
+    .section-head p { color: var(--text-muted); font-size: 15.5px; }
 
     /* Interactive Demo */
     .demo-shell {
       display: grid;
-      grid-template-columns: 1.35fr 0.95fr;
+      grid-template-columns: 1.3fr 0.95fr;
       gap: 24px;
       align-items: stretch;
     }
@@ -326,8 +321,8 @@
       transition: border-color 0.35s ease, box-shadow 0.35s ease;
     }
     .monitor-bezel.is-windows {
-      border-color: rgba(249, 115, 22, 0.65);
-      box-shadow: 0 18px 44px rgba(249, 115, 22, 0.2);
+      border-color: rgba(249, 115, 22, 0.7);
+      box-shadow: 0 18px 44px rgba(249, 115, 22, 0.22);
     }
     .monitor-screen {
       width: 100%;
@@ -361,7 +356,7 @@
       font-weight: 600;
       padding: 2px 6px;
       border-radius: 5px;
-      background: rgba(0, 0, 0, 0.32);
+      background: rgba(0, 0, 0, 0.34);
       backdrop-filter: blur(6px);
       color: rgba(255, 255, 255, 0.9);
     }
@@ -375,7 +370,7 @@
     }
     .app-win {
       border-radius: 7px;
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.74);
       border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 6px;
       width: 46%;
@@ -408,17 +403,8 @@
       border-radius: 2px;
       background: linear-gradient(135deg, #fb923c, #fbbf24);
     }
-    .win-badge-center strong {
-      display: block;
-      font-size: 12px;
-      color: #fff;
-      letter-spacing: -0.01em;
-    }
-    .win-badge-center small {
-      font-size: 10px;
-      color: rgba(255, 237, 213, 0.8);
-      font-family: var(--font-mono);
-    }
+    .win-badge-center strong { display: block; font-size: 12px; color: #fff; }
+    .win-badge-center small { font-size: 10px; color: rgba(255, 237, 213, 0.82); font-family: var(--font-mono); }
 
     .mini-dock {
       height: 10px;
@@ -441,23 +427,14 @@
       border-radius: 999px;
       margin-bottom: 10px;
     }
-    .monitor-caption {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text);
-    }
-    .monitor-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-    }
+    .monitor-caption { font-size: 12px; font-weight: 600; color: var(--text); }
+    .monitor-sub { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
 
-    /* Identify HUD Overlay inside simulator */
     .identify-hud {
       position: absolute;
       inset: 14px;
       border-radius: 12px;
-      background: rgba(6, 9, 16, 0.88);
+      background: rgba(6, 9, 16, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.22);
       display: flex;
       align-items: center;
@@ -469,10 +446,7 @@
       transition: all 0.22s ease;
       z-index: 4;
     }
-    .identify-hud.show {
-      opacity: 1;
-      transform: scale(1);
-    }
+    .identify-hud.show { opacity: 1; transform: scale(1); }
     .hud-num {
       width: 38px;
       height: 38px;
@@ -491,25 +465,22 @@
     .stage-log {
       display: flex;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 12px;
       padding: 11px 14px;
       border-radius: 12px;
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(0, 0, 0, 0.36);
       border: 1px solid var(--border);
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text-muted);
       position: relative;
       z-index: 1;
     }
-    .stage-log code {
-      font-family: var(--font-mono);
-      color: #93c5fd;
-      font-size: 11.5px;
-    }
+    .stage-log code { font-family: var(--font-mono); color: #93c5fd; font-size: 11px; }
 
-    /* Simulated macOS Popover */
+    /* Simulated macOS Popover v1.1 */
     .popover-sim {
-      background: rgba(20, 24, 34, 0.92);
+      background: rgba(20, 24, 34, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 18px;
       box-shadow: 0 28px 65px rgba(0, 0, 0, 0.6);
@@ -521,14 +492,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 16px;
+      padding: 13px 15px;
       border-bottom: 1px solid var(--border);
     }
-    .pop-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .pop-title { display: flex; align-items: center; gap: 10px; }
     .pop-icon {
       width: 30px;
       height: 30px;
@@ -539,9 +506,7 @@
       font-size: 14px;
       transition: background 0.3s ease;
     }
-    .pop-icon.yielded {
-      background: linear-gradient(135deg, #f97316, #ea580c);
-    }
+    .pop-icon.yielded { background: linear-gradient(135deg, #f97316, #ea580c); }
     .pop-title strong { display: block; font-size: 13.5px; line-height: 1.2; }
     .pop-title small { font-size: 11px; color: var(--text-muted); }
     .pop-icon-btn {
@@ -554,44 +519,85 @@
       border-radius: 8px;
       transition: background 0.15s;
     }
-    .pop-icon-btn:hover { background: rgba(255, 255, 255, 0.13); }
+    .pop-icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
     .pop-body {
-      padding: 14px;
+      padding: 13px;
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 10px;
       flex: 1;
     }
+
+    /* Desk Minimap inside Popover */
+    .minimap-box {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+    .minimap-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+    }
+    .minimap-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .minimap-tile {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.85), rgba(79, 70, 229, 0.85));
+      transition: transform 0.15s ease, filter 0.15s ease, background 0.25s ease;
+    }
+    .minimap-tile:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+    .minimap-tile:disabled { opacity: 0.72; cursor: not-allowed; }
+    .minimap-tile.yielded {
+      background: linear-gradient(135deg, rgba(234, 88, 12, 0.9), rgba(180, 58, 18, 0.9));
+    }
+    .minimap-tile strong { display: block; font-size: 11px; line-height: 1.2; }
+    .minimap-tile span { font-size: 9.5px; opacity: 0.85; font-family: var(--font-mono); }
+
     .pop-card {
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 12px;
+      border-radius: 12px;
+      padding: 11px;
       transition: border-color 0.25s ease;
     }
-    .pop-card.is-yielded {
-      border-color: rgba(249, 115, 22, 0.55);
-    }
+    .pop-card.is-yielded { border-color: rgba(249, 115, 22, 0.55); }
     .pop-card-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 10px;
+      align-items: center;
+      margin-bottom: 9px;
       gap: 8px;
     }
-    .pop-card-name { font-size: 13px; font-weight: 650; margin-bottom: 4px; }
-    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+    .pop-card-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .pop-card-name { font-size: 13px; font-weight: 650; }
     .tag {
       font-size: 10px;
       font-weight: 600;
       padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--text-muted);
     }
     .tag-on { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
     .tag-off { background: rgba(249, 115, 22, 0.18); color: #fb923c; }
-    .pop-res { font-size: 11px; color: var(--text-dim); font-family: var(--font-mono); }
+    .pop-res { font-size: 11px; color: var(--text-muted); }
     .pop-actions { display: flex; gap: 8px; }
     .pop-btn {
       flex: 1;
@@ -628,12 +634,12 @@
       padding: 8px 10px;
       border-radius: 9px;
     }
-    .pop-btn-ddc:hover { background: rgba(255, 255, 255, 0.14); }
+    .pop-btn-ddc:hover { background: rgba(255, 255, 255, 0.15); }
     .pop-foot {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 16px;
+      padding: 10px 15px;
       border-top: 1px solid var(--border);
       font-size: 11.5px;
       color: var(--text-dim);
@@ -648,6 +654,37 @@
       color: var(--text);
     }
 
+    /* Comparison Table */
+    .compare-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    table.compare {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    table.compare th, table.compare td {
+      padding: 16px 20px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    table.compare th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.025);
+    }
+    table.compare tr:last-child td { border-bottom: none; }
+    table.compare tr.highlight {
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.12), rgba(249, 115, 22, 0.08));
+    }
+    .ok { color: #4ade80; font-weight: 600; }
+    .bad { color: #f87171; }
+
     /* Bento Grid */
     .bento {
       display: grid;
@@ -661,10 +698,7 @@
       padding: 24px;
       transition: border-color 0.2s ease, transform 0.2s ease;
     }
-    .card:hover {
-      border-color: var(--border-strong);
-      transform: translateY(-2px);
-    }
+    .card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
     .card-icon {
       width: 42px;
       height: 42px;
@@ -676,49 +710,10 @@
       background: rgba(59, 130, 246, 0.12);
       border: 1px solid rgba(59, 130, 246, 0.24);
     }
-    .card-icon.amber {
-      background: rgba(249, 115, 22, 0.12);
-      border-color: rgba(249, 115, 22, 0.28);
-    }
-    .card-icon.green {
-      background: rgba(34, 197, 94, 0.12);
-      border-color: rgba(34, 197, 94, 0.28);
-    }
-    .card h3 {
-      font-size: 16.5px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      letter-spacing: -0.015em;
-    }
-    .card p {
-      font-size: 14px;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-
-    /* Steps */
-    .steps-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-    }
-    .step-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      position: relative;
-    }
-    .step-num {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 700;
-      color: #60a5fa;
-      margin-bottom: 10px;
-      display: inline-block;
-    }
-    .step-card h3 { font-size: 16px; margin-bottom: 8px; }
-    .step-card p { font-size: 13.8px; color: var(--text-muted); }
+    .card-icon.amber { background: rgba(249, 115, 22, 0.12); border-color: rgba(249, 115, 22, 0.28); }
+    .card-icon.green { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.28); }
+    .card h3 { font-size: 16.5px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.015em; }
+    .card p { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
 
     /* Install & Code */
     .install-grid {
@@ -761,11 +756,7 @@
       line-height: 1.7;
       color: #cbd5e1;
     }
-    .shortcut-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .shortcut-list { display: flex; flex-direction: column; gap: 12px; }
     .shortcut-item {
       display: flex;
       align-items: center;
@@ -779,11 +770,10 @@
     .shortcut-item strong { display: block; font-size: 13.5px; }
     .shortcut-item small { font-size: 12px; color: var(--text-muted); }
 
-    /* Footer */
     footer {
       border-top: 1px solid var(--border);
       padding: 36px 0 48px;
-      margin-top: 32px;
+      margin-top: 24px;
       color: var(--text-dim);
       font-size: 13.5px;
     }
@@ -804,12 +794,13 @@
 
     @media (max-width: 920px) {
       .demo-shell, .install-grid { grid-template-columns: 1fr; }
-      .bento, .steps-grid { grid-template-columns: 1fr 1fr; }
+      .bento { grid-template-columns: 1fr 1fr; }
       .nav-links { display: none; }
     }
-    @media (max-width: 620px) {
-      .bento, .steps-grid, .monitors-row { grid-template-columns: 1fr; }
-      .hero { padding-top: 46px; }
+    @media (max-width: 640px) {
+      .bento, .monitors-row { grid-template-columns: 1fr; }
+      .hero { padding-top: 44px; }
+      table.compare th, table.compare td { padding: 12px 12px; font-size: 12.5px; }
     }
   </style>
 </head>
@@ -822,8 +813,8 @@
       </a>
       <nav class="nav-links">
         <a href="#demo" data-i18n="nav_demo">Interactive Demo</a>
+        <a href="#compare" data-i18n="nav_compare">Why It Works</a>
         <a href="#features" data-i18n="nav_features">Features</a>
-        <a href="#how" data-i18n="nav_how">How It Works</a>
         <a href="#install" data-i18n="nav_install">Install</a>
       </nav>
       <div class="nav-actions">
@@ -843,7 +834,7 @@
       <div class="container">
         <div class="pill-badge">
           <span class="pill-dot"></span>
-          <span data-i18n="hero_pill">v1.0.0 · Open-Source macOS Menu Bar Utility</span>
+          <span data-i18n="hero_pill">v1.1.0 · Open-Source macOS Menu Bar Utility</span>
         </div>
 
         <h1 data-i18n-html="hero_title">
@@ -851,12 +842,12 @@
         </h1>
 
         <p class="lead" data-i18n="hero_lead">
-          Turn on your Windows PC and wake your shared monitor instantly. DisplayYield cuts the real macOS video signal — or switches inputs directly via DDC/CI — without unplugging cables or losing your cursor on a black screen.
+          Turn on your Windows PC and wake your shared monitor instantly. DisplayYield cuts the real macOS video signal — or switches inputs directly via Apple Silicon DDC/CI — without unplugging cables or losing your cursor on a black screen.
         </p>
 
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://github.com/panda0x-dev/DisplayYield/releases/latest" target="_blank" rel="noopener" data-i18n="cta_download">
-            Download for macOS (.dmg)
+            Download v1.1.0 (.dmg)
           </a>
           <a class="btn btn-secondary" href="#demo" data-i18n="cta_try">
             Try Live Simulator
@@ -886,9 +877,9 @@
     <section id="demo">
       <div class="container">
         <div class="section-head">
-          <div class="eyebrow" data-i18n="demo_eyebrow">Interactive Preview</div>
+          <div class="eyebrow" data-i18n="demo_eyebrow">Interactive Preview · Press W to Toggle</div>
           <h2 data-i18n="demo_title">See how your dual-monitor desk responds</h2>
-          <p data-i18n="demo_sub">Click <strong>Yield to PC</strong>, <strong>Input → DP 1</strong>, or <strong>Identify</strong> in the menu bar popover below to preview real signal handoff.</p>
+          <p data-i18n-html="demo_sub">Click the <strong>Desk Minimap</strong>, <strong>Yield to PC</strong>, <strong>DP 1 + Yield</strong>, or <strong>Identify</strong> in the popover below — or press <span class="kbd">W</span> on your keyboard.</p>
         </div>
 
         <div class="demo-shell">
@@ -900,15 +891,15 @@
             </div>
 
             <div class="monitors-row">
-              <!-- Monitor 1 (Left / Main) -->
+              <!-- Monitor 1 -->
               <div class="monitor-unit">
                 <div class="monitor-bezel">
                   <div class="monitor-screen screen-mac">
                     <div class="mini-menubar">
                       <span> Finder</span>
-                      <span id="simMenuClock">DisplayYield</span>
+                      <span>HDMI 2 · 144 Hz</span>
                     </div>
-                    <div class="mini-windows" id="leftMonitorWindows">
+                    <div class="mini-windows">
                       <div class="app-win">
                         <div class="win-dots"><i></i><i></i><i></i></div>
                         <div class="win-line"></div>
@@ -916,7 +907,7 @@
                       </div>
                       <div class="app-win" id="migratedWindow" style="opacity: 0; transform: scale(0.86); display: none;">
                         <div class="win-dots"><i></i><i></i><i></i></div>
-                        <div class="win-line" style="background: rgba(96,165,250,0.55)"></div>
+                        <div class="win-line" style="background: rgba(96,165,250,0.6)"></div>
                         <div class="win-line short"></div>
                       </div>
                     </div>
@@ -933,21 +924,21 @@
                 <div class="monitor-stand"></div>
                 <div class="monitor-base"></div>
                 <div class="monitor-caption">MSI MAG272CQR (Left)</div>
-                <div class="monitor-sub">HDMI · 144 Hz · macOS</div>
+                <div class="monitor-sub">HDMI 2 · 144 Hz · macOS</div>
               </div>
 
-              <!-- Monitor 2 (Right / Shared with Windows PC) -->
+              <!-- Monitor 2 -->
               <div class="monitor-unit">
                 <div class="monitor-bezel" id="rightBezel">
                   <div class="monitor-screen screen-mac" id="rightScreen">
                     <div class="mini-menubar" id="rightMacBar">
                       <span>Code</span>
-                      <span>165 Hz</span>
+                      <span>DP 1 · 165 Hz</span>
                     </div>
                     <div class="mini-windows" id="rightMacContent">
                       <div class="app-win" style="width: 72%;">
                         <div class="win-dots"><i></i><i></i><i></i></div>
-                        <div class="win-line" style="background: rgba(96,165,250,0.55)"></div>
+                        <div class="win-line" style="background: rgba(96,165,250,0.6)"></div>
                         <div class="win-line"></div>
                         <div class="win-line short"></div>
                       </div>
@@ -966,24 +957,23 @@
                     <div class="hud-num">2</div>
                     <div class="hud-meta">
                       <strong>Right · Win PC</strong>
-                      <span>Right · DP</span>
+                      <span>Right · DP 1</span>
                     </div>
                   </div>
                 </div>
                 <div class="monitor-stand"></div>
                 <div class="monitor-base"></div>
                 <div class="monitor-caption">Right · Win PC</div>
-                <div class="monitor-sub" id="rightSubLabel">DisplayPort · 165 Hz · macOS</div>
+                <div class="monitor-sub" id="rightSubLabel">DP 1 · 165 Hz · macOS</div>
               </div>
             </div>
 
             <div class="stage-log">
-              <span>⚡</span>
-              <span id="stageLogText">Ready — click <code>Yield to PC</code> to cut macOS video signal to Display 2.</span>
+              <span id="stageLogText">⚡ Ready — click <code>Yield to PC</code> or press <code>W</code> to cut macOS video signal to Display 2.</span>
             </div>
           </div>
 
-          <!-- Simulated Menu Bar Popover -->
+          <!-- Simulated Menu Bar Popover v1.1 -->
           <div class="popover-sim">
             <div class="pop-head">
               <div class="pop-title">
@@ -997,38 +987,51 @@
             </div>
 
             <div class="pop-body">
+              <div class="minimap-box">
+                <div class="minimap-head">
+                  <span data-i18n="sim_minimap">DESK LAYOUT</span>
+                  <span data-i18n="sim_minimap_hint">Click to toggle</span>
+                </div>
+                <div class="minimap-row">
+                  <button class="minimap-tile" id="minimapLeft" disabled>
+                    <strong>macOS</strong>
+                    <span>1 · Left · HDMI 2</span>
+                  </button>
+                  <button class="minimap-tile" id="minimapRight">
+                    <strong id="minimapRightOs">macOS ★</strong>
+                    <span>2 · Right · DP 1</span>
+                  </button>
+                </div>
+              </div>
+
               <div class="pop-card">
                 <div class="pop-card-top">
                   <div>
-                    <div class="pop-card-name">MSI MAG272CQR</div>
-                    <div class="tag-row">
+                    <div class="pop-card-name-row">
+                      <span class="pop-card-name">MSI MAG272CQR</span>
                       <span class="tag tag-on">● On Mac</span>
-                      <span class="tag">Left · Main</span>
-                      <span class="tag">HDMI</span>
                     </div>
-                    <div class="pop-res">2048×1152 · 144 Hz #5715</div>
+                    <div class="pop-res">Left · Main · HDMI 2 · 2048×1152 · 144 Hz</div>
                   </div>
                 </div>
                 <div class="pop-actions">
-                  <button class="pop-btn pop-btn-disabled" disabled id="btnLeftYield" data-i18n="sim_left_guard">Yield to PC</button>
+                  <button class="pop-btn pop-btn-disabled" disabled id="btnLeftYield">🔒 Last Active</button>
                 </div>
               </div>
 
               <div class="pop-card" id="rightCard">
                 <div class="pop-card-top">
                   <div>
-                    <div class="pop-card-name">Right · Win PC ★</div>
-                    <div class="tag-row">
+                    <div class="pop-card-name-row">
+                      <span class="pop-card-name">Right · Win PC ★</span>
                       <span class="tag tag-on" id="rightStatusTag">● On Mac</span>
-                      <span class="tag">Right</span>
-                      <span class="tag">DisplayPort</span>
                     </div>
-                    <div class="pop-res">2048×1152 · 165 Hz #541</div>
+                    <div class="pop-res" id="rightCardMeta">Right · DP 1 · 2048×1152 · 165 Hz</div>
                   </div>
                 </div>
                 <div class="pop-actions">
                   <button class="pop-btn pop-btn-yield" id="btnToggleRight">Yield to PC</button>
-                  <button class="pop-btn-ddc" id="btnDdcSwitch" title="Send DDC/CI VCP 0x60 DP1 + Cut Mac Signal">DP 1 + Yield</button>
+                  <button class="pop-btn-ddc" id="btnDdcSwitch" title="Send DDC/CI VCP 0x60 DP 1 + Cut Mac Signal">DP 1 + Yield</button>
                 </div>
               </div>
             </div>
@@ -1042,84 +1045,100 @@
       </div>
     </section>
 
+    <!-- Comparison -->
+    <section id="compare">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow" data-i18n="cmp_eyebrow">Signal vs. Brightness</div>
+          <h2 data-i18n="cmp_title">Why screen dimmers can't wake your Windows PC</h2>
+          <p data-i18n="cmp_sub">Monitors only auto-switch inputs when the video signal actually stops — not when pixels turn black.</p>
+        </div>
+
+        <div class="compare-wrap">
+          <table class="compare">
+            <thead>
+              <tr>
+                <th data-i18n="cmp_c1">Method</th>
+                <th data-i18n="cmp_c2">Wakes Windows PC Automatically</th>
+                <th data-i18n="cmp_c3">Prevents Ghost Cursor Trap</th>
+                <th data-i18n="cmp_c4">Zero Cable Wear</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="cmp_r1">Brightness Dimmer / Black Overlay</td>
+                <td class="bad" data-i18n="cmp_no_sig">✕ No — video signal stays active</td>
+                <td class="bad" data-i18n="cmp_no_cur">✕ No — mouse still escapes</td>
+                <td class="ok">✓ Yes</td>
+              </tr>
+              <tr>
+                <td data-i18n="cmp_r2">Unplugging HDMI / DP Cable</td>
+                <td class="ok">✓ Yes</td>
+                <td class="ok">✓ Yes</td>
+                <td class="bad" data-i18n="cmp_no_cab">✕ No — wears ports &amp; awkward</td>
+              </tr>
+              <tr class="highlight">
+                <td><strong>DisplayYield</strong></td>
+                <td class="ok" data-i18n="cmp_dy_1">✓ Yes — real signal cut + DDC/CI</td>
+                <td class="ok" data-i18n="cmp_dy_2">✓ Yes — windows move cleanly</td>
+                <td class="ok" data-i18n="cmp_dy_3">✓ Yes — 1 click or ⌃⌥⌘W</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- Features -->
     <section id="features">
       <div class="container">
         <div class="section-head">
           <div class="eyebrow" data-i18n="feat_eyebrow">Engineered for Dual-OS Desks</div>
           <h2 data-i18n="feat_title">Everything you need. Nothing you don't.</h2>
-          <p data-i18n="feat_sub">Purpose-built in native Swift to solve the Mac + Windows shared monitor workflow cleanly.</p>
+          <p data-i18n="feat_sub">Purpose-built in native SwiftUI to make Mac + Windows shared monitors effortless.</p>
         </div>
 
         <div class="bento">
           <article class="card">
             <div class="card-icon amber">⚡</div>
             <h3 data-i18n="f1_t">Real Hardware Signal Cut</h3>
-            <p data-i18n="f1_p">Calls macOS WindowServer's <code>CGSConfigureDisplayEnabled</code> to genuinely disconnect the video output — triggering your monitor's Auto Input Switch immediately.</p>
+            <p data-i18n="f1_p">Calls macOS WindowServer's CGSConfigureDisplayEnabled to genuinely disconnect video output — triggering your monitor's Auto Input Switch immediately.</p>
           </article>
 
           <article class="card">
             <div class="card-icon">🔀</div>
-            <h3 data-i18n="f2_t">Apple Silicon DDC/CI Switch</h3>
-            <p data-i18n="f2_p">Directly sends VCP <code>0x60</code> commands over <code>IOAVServiceWriteI2C</code> to jump straight to DisplayPort 1/2, HDMI 1/2, or USB-C — even when Auto-Switch is off.</p>
+            <h3 data-i18n="f2_t">Live Apple Silicon DDC/CI</h3>
+            <p data-i18n="f2_p">Reads each monitor's live input (HDMI 2 / DP 1) and sends VCP 0x60 over IOAVServiceWriteI2C — with optional automatic DDC switch right before Yield.</p>
           </article>
 
           <article class="card">
-            <div class="card-icon">🪟</div>
-            <h3 data-i18n="f3_t">No Ghost Cursor Traps</h3>
-            <p data-i18n="f3_p">Unlike screen dimmers or black overlays, macOS removes the yielded screen from the active desktop bounds so all your open windows consolidate cleanly onto your Mac screen.</p>
+            <div class="card-icon">🖥️</div>
+            <h3 data-i18n="f3_t">Interactive Desk Minimap</h3>
+            <p data-i18n="f3_p">See your exact left/right monitor layout at a glance in the menu bar popover and click any screen tile directly to hand it off or pull it back.</p>
           </article>
 
           <article class="card">
             <div class="card-icon green">🪪</div>
             <h3 data-i18n="f4_t">Identical Monitor Friendly</h3>
-            <p data-i18n="f4_p">Tracks hardware UUIDs, serial suffixes, refresh rates, and spatial positions. Rename any screen (e.g. "Right · Win PC") and flash floating Identify HUD badges anytime.</p>
+            <p data-i18n="f4_p">Tracks hardware UUIDs, serial suffixes, live inputs, and refresh rates. Rename any screen inline and flash floating Identify HUD badges anytime.</p>
           </article>
 
           <article class="card">
             <div class="card-icon">⌨️</div>
             <h3 data-i18n="f5_t">Zero-Permission Hotkeys</h3>
-            <p data-i18n="f5_p">Uses Carbon global hotkeys (<code>⌃⌥⌘W</code> to toggle your starred display, <code>⌃⌥⌘R</code> to restore all) with zero Accessibility permission dialogs.</p>
+            <p data-i18n="f5_p">Uses Carbon global hotkeys (⌃⌥⌘W to toggle your starred display, ⌃⌥⌘R to restore all) with zero Accessibility permission dialogs.</p>
           </article>
 
           <article class="card">
             <div class="card-icon green">🛡️</div>
             <h3 data-i18n="f6_t">Built-In Safety Guard</h3>
-            <p data-i18n="f6_p">Refuses to disable your last active display, uses session-scoped changes so a reboot always restores everything, and automatically reclaims yielded screens on Quit.</p>
+            <p data-i18n="f6_p">Refuses to disable your last active display, resolves changed CGDisplayIDs cleanly on wake, and automatically restores yielded screens on Quit.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- How It Works -->
-    <section id="how">
-      <div class="container">
-        <div class="section-head">
-          <div class="eyebrow" data-i18n="how_eyebrow">3-Second Workflow</div>
-          <h2 data-i18n="how_title">How DisplayYield hands off your monitor</h2>
-        </div>
-
-        <div class="steps-grid">
-          <div class="step-card">
-            <span class="step-num">01 / YIELD</span>
-            <h3 data-i18n="s1_t">Power on your Windows PC &amp; tap Yield</h3>
-            <p data-i18n="s1_p">Press <code>⌃⌥⌘W</code> or click <strong>Yield to PC</strong> from the menu bar. DisplayYield cuts macOS's video signal to that display (and optionally sends a DDC/CI input switch first).</p>
-          </div>
-          <div class="step-card">
-            <span class="step-num">02 / WAKE</span>
-            <h3 data-i18n="s2_t">Monitor auto-switches to DisplayPort</h3>
-            <p data-i18n="s2_p">Your monitor sees signal loss on the Mac port and immediately wakes on your Windows PC's DisplayPort connection. Meanwhile, Mac windows stay neatly on your remaining monitor.</p>
-          </div>
-          <div class="step-card">
-            <span class="step-num">03 / RECLAIM</span>
-            <h3 data-i18n="s3_t">Pull it right back to macOS</h3>
-            <p data-i18n="s3_p">Done gaming or working on Windows? Hit <code>⌃⌥⌘W</code> again or click <strong>Reclaim to Mac</strong>. macOS restores the display signal in under a second.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Install & Shortcuts -->
+    <!-- Install -->
     <section id="install">
       <div class="container">
         <div class="section-head">
@@ -1161,7 +1180,7 @@ open /Applications/DisplayYield.app</pre>
             <div class="shortcut-item">
               <div>
                 <strong data-i18n="hk3_t">Monitor OSD Tip</strong>
-                <small data-i18n="hk3_d">Enable "Auto Input Switch" (and DDC/CI) in your monitor's menu</small>
+                <small data-i18n="hk3_d">Enable "Auto Input Switch" (and DDC/CI) in your monitor's OSD menu</small>
               </div>
               <span class="kbd">OSD ON</span>
             </div>
@@ -1174,7 +1193,7 @@ open /Applications/DisplayYield.app</pre>
   <footer>
     <div class="container footer-inner">
       <div>
-        <strong>DisplayYield</strong> · MIT License · Crafted by <a href="https://github.com/panda0x-dev" target="_blank" rel="noopener" style="color: var(--text);">Anıl Şahin</a>
+        <strong>DisplayYield</strong> v1.1.0 · MIT License · Crafted by <a href="https://github.com/panda0x-dev" target="_blank" rel="noopener" style="color: var(--text);">panda0x</a>
       </div>
       <div class="footer-links">
         <a href="https://github.com/panda0x-dev/DisplayYield" target="_blank" rel="noopener">Repository</a>
@@ -1188,101 +1207,117 @@ open /Applications/DisplayYield.app</pre>
     const translations = {
       en: {
         nav_demo: "Interactive Demo",
+        nav_compare: "Why It Works",
         nav_features: "Features",
-        nav_how: "How It Works",
         nav_install: "Install",
         nav_download: "Download",
-        hero_pill: "v1.0.0 · Open-Source macOS Menu Bar Utility",
+        hero_pill: "v1.1.0 · Open-Source macOS Menu Bar Utility",
         hero_title: 'Yield any macOS monitor to your <span class="gradient-text">Windows PC</span> in one click.',
-        hero_lead: "Turn on your Windows PC and wake your shared monitor instantly. DisplayYield cuts the real macOS video signal — or switches inputs directly via DDC/CI — without unplugging cables or losing your cursor on a black screen.",
-        cta_download: "Download for macOS (.dmg)",
+        hero_lead: "Turn on your Windows PC and wake your shared monitor instantly. DisplayYield cuts the real macOS video signal — or switches inputs directly via Apple Silicon DDC/CI — without unplugging cables or losing your cursor on a black screen.",
+        cta_download: "Download v1.1.0 (.dmg)",
         cta_try: "Try Live Simulator",
         cta_github: "View Source on GitHub",
         meta_deps: "Zero Dependencies (1.7 MB)",
-        demo_eyebrow: "Interactive Preview",
+        demo_eyebrow: "Interactive Preview · Press W to Toggle",
         demo_title: "See how your dual-monitor desk responds",
-        demo_sub: "Click <strong>Yield to PC</strong>, <strong>DP 1 + Yield</strong>, or <strong>Identify</strong> in the menu bar popover below to preview real signal handoff.",
+        demo_sub: 'Click the <strong>Desk Minimap</strong>, <strong>Yield to PC</strong>, <strong>DP 1 + Yield</strong>, or <strong>Identify</strong> in the popover below — or press <span class="kbd">W</span> on your keyboard.',
         stage_label: "Dual-Monitor Setup Simulation",
         sim_identify: "Identify",
-        sim_left_guard: "Last Active (Guard)",
+        sim_minimap: "DESK LAYOUT",
+        sim_minimap_hint: "Click to toggle",
         sim_hotkey_hint: "Quick Toggle",
+        cmp_eyebrow: "Signal vs. Brightness",
+        cmp_title: "Why screen dimmers can't wake your Windows PC",
+        cmp_sub: "Monitors only auto-switch inputs when the video signal actually stops — not when pixels turn black.",
+        cmp_c1: "Method",
+        cmp_c2: "Wakes Windows PC Automatically",
+        cmp_c3: "Prevents Ghost Cursor Trap",
+        cmp_c4: "Zero Cable Wear",
+        cmp_r1: "Brightness Dimmer / Black Overlay",
+        cmp_no_sig: "✕ No — video signal stays active",
+        cmp_no_cur: "✕ No — mouse still escapes",
+        cmp_r2: "Unplugging HDMI / DP Cable",
+        cmp_no_cab: "✕ No — wears ports & awkward",
+        cmp_dy_1: "✓ Yes — real signal cut + DDC/CI",
+        cmp_dy_2: "✓ Yes — windows move cleanly",
+        cmp_dy_3: "✓ Yes — 1 click or ⌃⌥⌘W",
         feat_eyebrow: "Engineered for Dual-OS Desks",
         feat_title: "Everything you need. Nothing you don't.",
-        feat_sub: "Purpose-built in native Swift to solve the Mac + Windows shared monitor workflow cleanly.",
+        feat_sub: "Purpose-built in native SwiftUI to make Mac + Windows shared monitors effortless.",
         f1_t: "Real Hardware Signal Cut",
-        f1_p: "Calls macOS WindowServer's CGSConfigureDisplayEnabled to genuinely disconnect the video output — triggering your monitor's Auto Input Switch immediately.",
-        f2_t: "Apple Silicon DDC/CI Switch",
-        f2_p: "Directly sends VCP 0x60 commands over IOAVServiceWriteI2C to jump straight to DisplayPort 1/2, HDMI 1/2, or USB-C — even when Auto-Switch is off.",
-        f3_t: "No Ghost Cursor Traps",
-        f3_p: "Unlike screen dimmers or black overlays, macOS removes the yielded screen from active desktop bounds so all open windows consolidate cleanly onto your Mac screen.",
+        f1_p: "Calls macOS WindowServer's CGSConfigureDisplayEnabled to genuinely disconnect video output — triggering your monitor's Auto Input Switch immediately.",
+        f2_t: "Live Apple Silicon DDC/CI",
+        f2_p: "Reads each monitor's live input (HDMI 2 / DP 1) and sends VCP 0x60 over IOAVServiceWriteI2C — with optional automatic DDC switch right before Yield.",
+        f3_t: "Interactive Desk Minimap",
+        f3_p: "See your exact left/right monitor layout at a glance in the menu bar popover and click any screen tile directly to hand it off or pull it back.",
         f4_t: "Identical Monitor Friendly",
-        f4_p: "Tracks hardware UUIDs, serial suffixes, refresh rates, and spatial positions. Rename any screen (e.g. 'Right · Win PC') and flash floating Identify HUD badges anytime.",
+        f4_p: "Tracks hardware UUIDs, serial suffixes, live inputs, and refresh rates. Rename any screen inline and flash floating Identify HUD badges anytime.",
         f5_t: "Zero-Permission Hotkeys",
         f5_p: "Uses Carbon global hotkeys (⌃⌥⌘W to toggle your starred display, ⌃⌥⌘R to restore all) with zero Accessibility permission dialogs.",
         f6_t: "Built-In Safety Guard",
-        f6_p: "Refuses to disable your last active display, uses session-scoped changes so a reboot always restores everything, and automatically reclaims yielded screens on Quit.",
-        how_eyebrow: "3-Second Workflow",
-        how_title: "How DisplayYield hands off your monitor",
-        s1_t: "Power on your Windows PC & tap Yield",
-        s1_p: "Press ⌃⌥⌘W or click Yield to PC from the menu bar. DisplayYield cuts macOS's video signal to that display (and optionally sends a DDC/CI input switch first).",
-        s2_t: "Monitor auto-switches to DisplayPort",
-        s2_p: "Your monitor sees signal loss on the Mac port and immediately wakes on your Windows PC's DisplayPort connection. Meanwhile, Mac windows stay neatly on your remaining monitor.",
-        s3_t: "Pull it right back to macOS",
-        s3_p: "Done gaming or working on Windows? Hit ⌃⌥⌘W again or click Reclaim to Mac. macOS restores the display signal in under a second.",
+        f6_p: "Refuses to disable your last active display, resolves changed CGDisplayIDs cleanly on wake, and automatically restores yielded screens on Quit.",
         inst_eyebrow: "Get Started",
         inst_title: "Download or build in 20 seconds",
-        inst_sub: "Pre-built release or compile straight from Swift source — full Xcode is not required.",
+        inst_sub: "Pre-built universal release or compile straight from Swift source — full Xcode is not required.",
         copy_btn: "Copy",
         hk1_t: "Quick Toggle Starred Display",
         hk1_d: "Yield or reclaim your PC monitor from any app",
         hk2_t: "Restore All Displays",
         hk2_d: "Instant emergency recovery back to macOS",
         hk3_t: "Monitor OSD Tip",
-        hk3_d: "Enable 'Auto Input Switch' (and DDC/CI) in your monitor's menu"
+        hk3_d: "Enable 'Auto Input Switch' (and DDC/CI) in your monitor's OSD menu"
       },
       tr: {
         nav_demo: "Canlı Demo",
+        nav_compare: "Neden İşe Yarar",
         nav_features: "Özellikler",
-        nav_how: "Nasıl Çalışır",
         nav_install: "Kurulum",
         nav_download: "İndir",
-        hero_pill: "v1.0.0 · Açık Kaynak macOS Menü Çubuğu Uygulaması",
+        hero_pill: "v1.1.0 · Açık Kaynak macOS Menü Çubuğu Uygulaması",
         hero_title: 'İstediğin Mac monitörünü tek tıkla <span class="gradient-text">Windows PC’ye</span> bırak.',
-        hero_lead: "Windows PC’ni açtığında ortak monitörünün anında uyanması için macOS video sinyalini gerçekten keser veya DDC/CI ile doğrudan DisplayPort girişine geçirir. Kablo sökmeden, fareyi karanlık ekranda kaybetmeden.",
-        cta_download: "macOS için İndir (.dmg)",
+        hero_lead: "Windows PC’ni açtığında ortak monitörünün anında uyanması için macOS video sinyalini gerçekten keser veya Apple Silicon DDC/CI ile doğrudan DisplayPort girişine geçirir. Kablo sökmeden, fareyi karanlık ekranda kaybetmeden.",
+        cta_download: "v1.1.0 İndir (.dmg)",
         cta_try: "Canlı Simülatörü Dene",
         cta_github: "GitHub Kaynak Kodu",
         meta_deps: "Sıfır Bağımlılık (1.7 MB)",
-        demo_eyebrow: "İnteraktif Önizleme",
-        demo_title: "Çift monitörlü masanın nasıl tepki verdiğini dene",
-        demo_sub: "Sağdaki menü çubuğu penceresinden <strong>Yield to PC</strong>, <strong>DP 1 + Yield</strong> veya <strong>Identify</strong> butonlarına basarak gerçek geçişi gör.",
+        demo_eyebrow: "İnteraktif Önizleme · W Tuşuyla Dene",
+        demo_title: "Çift monitörlü masanın nasıl tepki verdiğini gör",
+        demo_sub: 'Aşağıdaki menü penceresinde <strong>Masa Yerleşimi</strong>, <strong>Yield to PC</strong>, <strong>DP 1 + Yield</strong> veya <strong>Ekranları Göster</strong> butonlarına tıkla — ya da klavyede <span class="kbd">W</span> tuşuna bas.',
         stage_label: "Çift Monitör Masa Simülasyonu",
         sim_identify: "Ekranları Göster",
-        sim_left_guard: "Son Aktif (Korumalı)",
+        sim_minimap: "MASA YERLEŞİMİ",
+        sim_minimap_hint: "Tıkla ve değiştir",
         sim_hotkey_hint: "Hızlı Kısayol",
+        cmp_eyebrow: "Gerçek Sinyal vs. Parlaklık",
+        cmp_title: "Ekran karartma uygulamaları neden Windows PC'yi uyandırmaz?",
+        cmp_sub: "Monitörler ancak video sinyali gerçekten kesildiğinde otomatik giriş değiştirir — pikseller siyah olunca değil.",
+        cmp_c1: "Yöntem",
+        cmp_c2: "Windows PC'yi Otomatik Uyandırır",
+        cmp_c3: "Hayalet Fare Tuzağını Önler",
+        cmp_c4: "Kablo Sökmeden Çalışır",
+        cmp_r1: "Parlaklık Kısma / Siyah Perde",
+        cmp_no_sig: "✕ Hayır — video sinyali devam eder",
+        cmp_no_cur: "✕ Hayır — fare siyah ekrana kaçar",
+        cmp_r2: "HDMI / DP Kablosunu Sökmek",
+        cmp_no_cab: "✕ Hayır — portları yıpratır",
+        cmp_dy_1: "✓ Evet — gerçek sinyal kesimi + DDC/CI",
+        cmp_dy_2: "✓ Evet — pencereler Mac ekranına toplanır",
+        cmp_dy_3: "✓ Evet — tek tık veya ⌃⌥⌘W",
         feat_eyebrow: "Mac + Windows Masaları İçin Tasarlandı",
         feat_title: "Tam ihtiyacın olan özellikler, sıfır şişkinlik.",
-        feat_sub: "Çift bilgisayar ve ortak monitör kullanımını pürüzsüzleştirmek için saf Swift ile geliştirildi.",
+        feat_sub: "Çift bilgisayar ve ortak monitör kullanımını pürüzsüzleştirmek için saf SwiftUI ile geliştirildi.",
         f1_t: "Gerçek Donanım Sinyal Kesimi",
         f1_p: "macOS WindowServer CGSConfigureDisplayEnabled API’si ile video sinyalini gerçekten keser; monitörün Auto Input Switch ile anında Windows PC’ye geçer.",
-        f2_t: "Apple Silicon DDC/CI Giriş Değiştirme",
-        f2_p: "IOAVServiceWriteI2C üzerinden VCP 0x60 komutu göndererek monitörü doğrudan DisplayPort 1/2, HDMI 1/2 veya USB-C girişine çevirir.",
-        f3_t: "Hayalet İmleç ve Pencere Kaybı Yok",
-        f3_p: "Sadece parlaklık kısalatan uygulamaların aksine ekranı masaüstünden çıkarır; açık pencerelerin ve imlecin aktif Mac ekranına toplanır.",
+        f2_t: "Canlı Apple Silicon DDC/CI",
+        f2_p: "Her monitörün aktif girişini (HDMI 2 / DP 1) canlı okur, IOAVServiceWriteI2C ile VCP 0x60 gönderir ve isterse Yield öncesi otomatik giriş değiştirir.",
+        f3_t: "Etkileşimli Masa Yerleşimi",
+        f3_p: "Menü çubuğu penceresinin en üstünde sol/sağ monitör düzenini canlı gör, herhangi bir mini ekrana tıklayıp anında devret veya geri al.",
         f4_t: "Aynı Model Çift Monitör Desteği",
-        f4_p: "Donanım UUID, seri numarası, Hz ve konum takibi yapar. Monitörlere özel isim ver (örn. 'Sağ · Win PC') ve Identify HUD ile hangisinin hangisi olduğunu anında gör.",
+        f4_p: "Donanım UUID, seri sonu, aktif giriş ve Hz takibi yapar. Monitörlere özel isim ver ve Identify HUD ile hangisinin hangisi olduğunu anında gör.",
         f5_t: "İzinsiz Global Kısayollar",
         f5_p: "Carbon kısayolları (⌃⌥⌘W yıldızlı ekranı devret/geri al, ⌃⌥⌘R tümünü geri getir) Erişilebilirlik izni istemeden her uygulamada çalışır.",
         f6_t: "Yerleşik Güvenlik Koruması",
-        f6_p: "Sistemdeki son aktif monitörü yanlışlıkla kapatmana izin vermez; çıkışta devredilen ekranları otomatik olarak Mac’e geri kazandırır.",
-        how_eyebrow: "3 Saniyelik Akış",
-        how_title: "DisplayYield monitörünü nasıl devreder?",
-        s1_t: "Windows PC’ni aç ve Yield’a bas",
-        s1_p: "⌃⌥⌘W kısayoluna bas veya menü çubuğundan Yield to PC’ye tıkla. DisplayYield seçtiğin monitöre giden Mac video sinyalini keser.",
-        s2_t: "Monitör otomatik DisplayPort’a geçer",
-        s2_p: "Sinyal kesilince monitörün Windows PC’nin bağlı olduğu DisplayPort girişinde uyanır. Mac pencerelerin ise diğer ekranında düzenli şekilde kalır.",
-        s3_t: "Tek tıkla Mac’e geri al",
-        s3_p: "Windows’ta işin bitince tekrar ⌃⌥⌘W’ye bas veya Reclaim to Mac’e tıkla. Monitör bir saniyeden kısa sürede macOS masaüstüne geri döner.",
+        f6_p: "Sistemdeki son aktif monitörü yanlışlıkla kapatmana izin vermez, uyanma sonrası değişen DisplayID'leri çözer ve çıkışta ekranları otomatik geri açar.",
         inst_eyebrow: "Başlangıç",
         inst_title: "İndir veya 20 saniyede derle",
         inst_sub: "Hazır .dmg paketini indir ya da tam Xcode bile gerekmeden Swift kaynak kodundan tek komutla derle.",
@@ -1304,6 +1339,8 @@ open /Applications/DisplayYield.app</pre>
     const btnDdcSwitch = document.getElementById("btnDdcSwitch");
     const btnIdentify = document.getElementById("btnIdentify");
     const btnLeftYield = document.getElementById("btnLeftYield");
+    const minimapRight = document.getElementById("minimapRight");
+    const minimapRightOs = document.getElementById("minimapRightOs");
     const rightBezel = document.getElementById("rightBezel");
     const rightScreen = document.getElementById("rightScreen");
     const rightMacBar = document.getElementById("rightMacBar");
@@ -1312,6 +1349,7 @@ open /Applications/DisplayYield.app</pre>
     const rightWinContent = document.getElementById("rightWinContent");
     const rightSubLabel = document.getElementById("rightSubLabel");
     const rightCard = document.getElementById("rightCard");
+    const rightCardMeta = document.getElementById("rightCardMeta");
     const rightStatusTag = document.getElementById("rightStatusTag");
     const migratedWindow = document.getElementById("migratedWindow");
     const popIcon = document.getElementById("popIcon");
@@ -1319,7 +1357,7 @@ open /Applications/DisplayYield.app</pre>
     const stageStatusPill = document.getElementById("stageStatusPill");
     const stageLogText = document.getElementById("stageLogText");
 
-    function renderSim(viaDdc = false) {
+    function renderSim(viaDdc = false, isInit = false) {
       if (isYielded) {
         rightBezel.classList.add("is-windows");
         rightScreen.classList.remove("screen-mac");
@@ -1328,7 +1366,7 @@ open /Applications/DisplayYield.app</pre>
         rightMacContent.style.display = "none";
         rightMacDock.style.display = "none";
         rightWinContent.style.display = "block";
-        rightSubLabel.textContent = "DisplayPort 1 · 165 Hz · Windows PC";
+        rightSubLabel.textContent = "DP 1 · 165 Hz · Windows PC";
 
         migratedWindow.style.display = "flex";
         requestAnimationFrame(() => {
@@ -1336,21 +1374,24 @@ open /Applications/DisplayYield.app</pre>
           migratedWindow.style.transform = "scale(1)";
         });
 
+        minimapRight.classList.add("yielded");
+        minimapRightOs.textContent = "PC ★";
         rightCard.classList.add("is-yielded");
         rightStatusTag.className = "tag tag-off";
         rightStatusTag.textContent = "● Yielded";
+        rightCardMeta.textContent = currentLang === "tr" ? "Sağ · DP 1 · Sinyal kesildi" : "Right · DP 1 · Signal off";
         btnToggleRight.className = "pop-btn pop-btn-reclaim";
         btnToggleRight.textContent = currentLang === "tr" ? "Reclaim to Mac (Geri Al)" : "Reclaim to Mac";
         btnDdcSwitch.style.display = "none";
 
         popIcon.classList.add("yielded");
         popSubtitle.textContent = currentLang === "tr" ? "1 Mac'te · 1 PC'ye devredildi" : "1 on Mac · 1 yielded to PC";
-        stageStatusPill.textContent = currentLang === "tr" ? "1 Mac · 1 Windows PC" : "1 Mac · 1 Windows PC";
-        btnLeftYield.textContent = currentLang === "tr" ? "🔒 Son Aktif (Korumalı)" : "🔒 Last Active";
+        stageStatusPill.textContent = "1 Mac · 1 Windows PC";
+        btnLeftYield.textContent = currentLang === "tr" ? "🔒 Son Aktif" : "🔒 Last Active";
 
         stageLogText.innerHTML = viaDdc
-          ? 'Sent <code>IOAVServiceWriteI2C(VCP 0x60 → DP1)</code> + <code>CGSConfigureDisplayEnabled(false)</code> — monitor switched to Windows PC.'
-          : 'Executed <code>CGSConfigureDisplayEnabled(id, false)</code> — signal cut, windows moved left, monitor woke on Windows PC.';
+          ? '⚡ Sent <code>IOAVServiceWriteI2C(VCP 0x60 → DP1)</code> + <code>CGSConfigureDisplayEnabled(false)</code> — Windows PC active.'
+          : '⚡ Executed <code>CGSConfigureDisplayEnabled(id, false)</code> — Mac signal cut, windows moved left, monitor woke on Windows PC.';
       } else {
         rightBezel.classList.remove("is-windows");
         rightScreen.classList.remove("screen-win");
@@ -1359,15 +1400,18 @@ open /Applications/DisplayYield.app</pre>
         rightMacContent.style.display = "flex";
         rightMacDock.style.display = "block";
         rightWinContent.style.display = "none";
-        rightSubLabel.textContent = "DisplayPort · 165 Hz · macOS";
+        rightSubLabel.textContent = "DP 1 · 165 Hz · macOS";
 
         migratedWindow.style.opacity = "0";
         migratedWindow.style.transform = "scale(0.86)";
         setTimeout(() => { if (!isYielded) migratedWindow.style.display = "none"; }, 220);
 
+        minimapRight.classList.remove("yielded");
+        minimapRightOs.textContent = "macOS ★";
         rightCard.classList.remove("is-yielded");
         rightStatusTag.className = "tag tag-on";
         rightStatusTag.textContent = "● On Mac";
+        rightCardMeta.textContent = "Right · DP 1 · 2048×1152 · 165 Hz";
         btnToggleRight.className = "pop-btn pop-btn-yield";
         btnToggleRight.textContent = currentLang === "tr" ? "Yield to PC (Sinyali Kes)" : "Yield to PC";
         btnDdcSwitch.style.display = "inline-flex";
@@ -1377,14 +1421,19 @@ open /Applications/DisplayYield.app</pre>
         stageStatusPill.textContent = currentLang === "tr" ? "2 Aktif (macOS)" : "2 Active on Mac";
         btnLeftYield.textContent = currentLang === "tr" ? "Yield to PC (Sol)" : "Yield to PC";
 
-        stageLogText.innerHTML = 'Executed <code>CGSConfigureDisplayEnabled(id, true)</code> — both monitors active on macOS.';
+        if (!isInit) {
+          stageLogText.innerHTML = '⚡ Executed <code>CGSConfigureDisplayEnabled(id, true)</code> — both monitors restored on macOS.';
+        }
       }
     }
 
-    btnToggleRight.addEventListener("click", () => {
+    function toggleSim() {
       isYielded = !isYielded;
       renderSim(false);
-    });
+    }
+
+    btnToggleRight.addEventListener("click", toggleSim);
+    minimapRight.addEventListener("click", toggleSim);
 
     btnDdcSwitch.addEventListener("click", () => {
       isYielded = true;
@@ -1403,7 +1452,14 @@ open /Applications/DisplayYield.app</pre>
       }, 2000);
     });
 
-    // Language switcher
+    // Keyboard shortcut 'W' toggles the live simulator
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key.toLowerCase() === "w") {
+        toggleSim();
+      }
+    });
+
     function setLang(lang) {
       currentLang = lang;
       document.documentElement.lang = lang;
@@ -1416,14 +1472,13 @@ open /Applications/DisplayYield.app</pre>
         const key = el.dataset.i18nHtml;
         if (translations[lang][key]) el.innerHTML = translations[lang][key];
       });
-      renderSim(false);
+      renderSim(false, true);
     }
 
     document.querySelectorAll(".lang-btn").forEach(btn => {
       btn.addEventListener("click", () => setLang(btn.dataset.lang));
     });
 
-    // Copy snippet button
     const copyBtn = document.getElementById("copyBuildBtn");
     copyBtn.addEventListener("click", async () => {
       const text = document.getElementById("buildSnippet").textContent;
@@ -1434,9 +1489,7 @@ open /Applications/DisplayYield.app</pre>
       } catch {}
     });
 
-    // Initialize left button state & default language
-    renderSim(false);
-    stageLogText.innerHTML = 'Ready — click <code>Yield to PC</code> to cut macOS video signal to Display 2.';
+    renderSim(false, true);
   </script>
 </body>
 </html>

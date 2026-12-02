@@ -20,6 +20,7 @@ final class DisplayManager: ObservableObject {
     static let shared = DisplayManager()
 
     @Published private(set) var displays: [DisplayDevice] = []
+    @Published private(set) var busyUUID: String?
     @Published var statusBanner: StatusBanner?
     @Published var quickTargetUUID: String? {
         didSet { defaults.set(quickTargetUUID, forKey: Keys.quickTargetUUID) }
@@ -32,6 +33,12 @@ final class DisplayManager: ObservableObject {
             defaults.set(globalHotkeysEnabled, forKey: Keys.globalHotkeysEnabled)
             onHotkeysSettingChanged?(globalHotkeysEnabled)
         }
+    }
+    @Published var autoSwitchDDCBeforeYield: Bool {
+        didSet { defaults.set(autoSwitchDDCBeforeYield, forKey: Keys.autoSwitchDDCBeforeYield) }
+    }
+    @Published var defaultPCInput: DDCInputSource {
+        didSet { defaults.set(Int(defaultPCInput.rawValue), forKey: Keys.defaultPCInput) }
     }
     @Published var launchAtLogin: Bool = false
 
@@ -46,8 +53,10 @@ final class DisplayManager: ObservableObject {
     private var preferredInputs: [String: DDCInputSource] = [:]
     private var cachedMetadata: [String: CachedDisplayMetadata] = [:]
     private var yieldedDisplayIDs: [String: CGDirectDisplayID] = [:]
+    private var knownCurrentInputs: [String: DDCInputSource] = [:]
     private var refreshDebounceWorkItem: DispatchWorkItem?
     private var bannerDismissTask: Task<Void, Never>?
+    private var ddcProbeTask: Task<Void, Never>?
     private var callbackRegistered = false
 
     private enum Keys {
@@ -57,6 +66,8 @@ final class DisplayManager: ObservableObject {
         static let quickTargetUUID = "displayyield.quickTargetUUID"
         static let restoreOnQuit = "displayyield.restoreOnQuit"
         static let globalHotkeysEnabled = "displayyield.globalHotkeysEnabled"
+        static let autoSwitchDDCBeforeYield = "displayyield.autoSwitchDDCBeforeYield"
+        static let defaultPCInput = "displayyield.defaultPCInput"
     }
 
     var activeDisplayCount: Int {
@@ -69,6 +80,11 @@ final class DisplayManager: ObservableObject {
 
     var hasAnyYieldedDisplay: Bool {
         yieldedDisplayCount > 0
+    }
+
+    var hasDuplicateModelNames: Bool {
+        let names = displays.map(\.productName)
+        return Set(names).count < names.count
     }
 
     private init() {
@@ -85,16 +101,15 @@ final class DisplayManager: ObservableObject {
             self.cachedMetadata = decoded
         }
         self.quickTargetUUID = defaults.string(forKey: Keys.quickTargetUUID)
-        if defaults.object(forKey: Keys.restoreOnQuit) == nil {
-            self.restoreOnQuit = true
-        } else {
-            self.restoreOnQuit = defaults.bool(forKey: Keys.restoreOnQuit)
-        }
-        if defaults.object(forKey: Keys.globalHotkeysEnabled) == nil {
-            self.globalHotkeysEnabled = true
-        } else {
-            self.globalHotkeysEnabled = defaults.bool(forKey: Keys.globalHotkeysEnabled)
-        }
+        self.restoreOnQuit = defaults.object(forKey: Keys.restoreOnQuit) == nil
+            ? true
+            : defaults.bool(forKey: Keys.restoreOnQuit)
+        self.globalHotkeysEnabled = defaults.object(forKey: Keys.globalHotkeysEnabled) == nil
+            ? true
+            : defaults.bool(forKey: Keys.globalHotkeysEnabled)
+        self.autoSwitchDDCBeforeYield = defaults.bool(forKey: Keys.autoSwitchDDCBeforeYield)
+        let savedInputRaw = defaults.integer(forKey: Keys.defaultPCInput)
+        self.defaultPCInput = DDCInputSource(rawValue: UInt8(savedInputRaw)) ?? .displayPort1
 
         syncLaunchAtLoginState()
         registerReconfigurationCallback()
@@ -108,12 +123,14 @@ final class DisplayManager: ObservableObject {
         }
     }
 
-    func refreshDisplays() {
+    func refreshDisplays(probeDDC: Bool = true) {
         var onlineIDs = [CGDirectDisplayID](repeating: 0, count: 16)
         var onlineCount: UInt32 = 0
         CGGetOnlineDisplayList(UInt32(onlineIDs.count), &onlineIDs, &onlineCount)
 
         let rawIDs = Array(onlineIDs.prefix(Int(onlineCount)))
+        let allIOLocations = rawIDs.map { bridge.ioLocation(for: $0) }
+
         var seenUUIDs = Set<String>()
         var built: [DisplayDevice] = []
         var externalIdx = 0
@@ -132,7 +149,7 @@ final class DisplayManager: ObservableObject {
             let logicalWidth = mode?.width ?? Int(bounds.width)
             let logicalHeight = mode?.height ?? Int(bounds.height)
             let refreshRate = mode?.refreshRate ?? 0
-            let ioLocation = bridge.ioLocation(for: id)
+            let ioLocation = allIOLocations[index]
             let productName = bridge.productName(for: id, fallbackIndex: index + 1)
             let transport = bridge.transportName(for: id)
 
@@ -148,14 +165,23 @@ final class DisplayManager: ObservableObject {
             let finalHz = (isActive && refreshRate > 1) ? refreshRate : (cached?.refreshRate ?? refreshRate)
             let finalTransport = (transport == "External" && cached != nil) ? cached!.transportType : transport
             let finalIOLocation = ioLocation ?? cached?.ioLocation
+            let effectiveBounds: CGRect = isActive
+                ? bounds
+                : CGRect(x: cached?.lastBoundsX ?? bounds.origin.x, y: 0, width: Double(finalLogicalW), height: Double(finalLogicalH))
 
-            let hasDDC = !isBuiltIn && ddc.hasService(forIOLocation: finalIOLocation, externalDisplayIndex: externalIdx)
+            let hasDDC = !isBuiltIn && ddc.hasService(
+                forIOLocation: finalIOLocation,
+                allIOLocations: allIOLocations,
+                externalDisplayIndex: externalIdx
+            )
             if !isBuiltIn {
                 externalIdx += 1
             }
 
             if isActive {
                 yieldedDisplayIDs.removeValue(forKey: uuid)
+            } else {
+                yieldedDisplayIDs[uuid] = id
             }
 
             let device = DisplayDevice(
@@ -174,16 +200,17 @@ final class DisplayManager: ObservableObject {
                 logicalWidth: finalLogicalW,
                 logicalHeight: finalLogicalH,
                 refreshRate: finalHz,
-                bounds: bounds,
+                bounds: effectiveBounds,
                 positionLabel: cached?.positionLabel ?? "",
                 transportType: finalTransport,
                 ioLocation: finalIOLocation,
-                hasDDCService: hasDDC
+                hasDDCService: hasDDC,
+                currentDDCInput: isActive ? knownCurrentInputs[uuid] : nil
             )
             built.append(device)
         }
 
-        // Preserve displays we explicitly yielded even if the monitor temporarily drops off the online list
+        // Preserve explicitly yielded displays even if the monitor drops off the online list when switching to PC
         for (uuid, id) in yieldedDisplayIDs where !seenUUIDs.contains(uuid) {
             let cached = cachedMetadata[uuid]
             let device = DisplayDevice(
@@ -202,39 +229,39 @@ final class DisplayManager: ObservableObject {
                 logicalWidth: cached?.logicalWidth ?? 0,
                 logicalHeight: cached?.logicalHeight ?? 0,
                 refreshRate: cached?.refreshRate ?? 0,
-                bounds: .zero,
+                bounds: CGRect(x: cached?.lastBoundsX ?? 10000, y: 0, width: Double(cached?.logicalWidth ?? 1920), height: Double(cached?.logicalHeight ?? 1080)),
                 positionLabel: cached?.positionLabel ?? "Yielded",
                 transportType: cached?.transportType ?? "External",
                 ioLocation: cached?.ioLocation,
-                hasDDCService: false
+                hasDDCService: false,
+                currentDDCInput: nil
             )
             built.append(device)
         }
 
-        // Assign spatial labels (Left / Center / Right) among active displays based on X origin
-        let activeSorted = built.filter(\.isActive).sorted { $0.bounds.origin.x < $1.bounds.origin.x }
-        var positionByUUID: [String: String] = [:]
-        if activeSorted.count == 2 {
-            positionByUUID[activeSorted[0].uuid] = "Left"
-            positionByUUID[activeSorted[1].uuid] = "Right"
-        } else if activeSorted.count == 3 {
-            positionByUUID[activeSorted[0].uuid] = "Left"
-            positionByUUID[activeSorted[1].uuid] = "Center"
-            positionByUUID[activeSorted[2].uuid] = "Right"
-        } else if activeSorted.count > 3 {
-            for (i, d) in activeSorted.enumerated() {
-                positionByUUID[d.uuid] = "Display \(i + 1)"
+        // Sort spatially left-to-right (preserving last known X for yielded displays so the desk layout never jumps)
+        built.sort { lhs, rhs in
+            if lhs.bounds.origin.x != rhs.bounds.origin.x {
+                return lhs.bounds.origin.x < rhs.bounds.origin.x
             }
-        } else if let single = activeSorted.first {
-            positionByUUID[single.uuid] = single.isMain ? "Primary" : "Active"
+            if lhs.isActive != rhs.isActive { return lhs.isActive }
+            return lhs.effectiveName < rhs.effectiveName
         }
 
+        // Assign spatial labels based on full desk order
+        let total = built.count
         for i in built.indices {
-            if let spatial = positionByUUID[built[i].uuid] {
-                built[i].positionLabel = built[i].isMain && activeSorted.count > 1 ? "\(spatial) · Main" : spatial
-            } else if built[i].positionLabel.isEmpty {
-                built[i].positionLabel = built[i].isActive ? "Active" : "Yielded"
+            let spatial: String
+            if total == 1 {
+                spatial = built[i].isMain ? "Primary" : "Display 1"
+            } else if total == 2 {
+                spatial = (i == 0) ? "Left" : "Right"
+            } else if total == 3 {
+                spatial = (i == 0) ? "Left" : (i == 1 ? "Center" : "Right")
+            } else {
+                spatial = "Display \(i + 1)"
             }
+            built[i].positionLabel = (built[i].isMain && total > 1) ? "\(spatial) · Main" : spatial
 
             if built[i].isActive {
                 cachedMetadata[built[i].uuid] = CachedDisplayMetadata(
@@ -246,22 +273,13 @@ final class DisplayManager: ObservableObject {
                     refreshRate: built[i].refreshRate,
                     positionLabel: built[i].positionLabel,
                     transportType: built[i].transportType,
-                    ioLocation: built[i].ioLocation
+                    ioLocation: built[i].ioLocation,
+                    lastBoundsX: built[i].bounds.origin.x
                 )
             }
         }
         saveCachedMetadata()
 
-        // Sort consistently: active left-to-right first, then yielded displays
-        built.sort { lhs, rhs in
-            if lhs.isActive != rhs.isActive { return lhs.isActive }
-            if lhs.bounds.origin.x != rhs.bounds.origin.x {
-                return lhs.bounds.origin.x < rhs.bounds.origin.x
-            }
-            return lhs.effectiveName < rhs.effectiveName
-        }
-
-        // Default quick target to a non-main external display if unset
         if quickTargetUUID == nil || !built.contains(where: { $0.uuid == quickTargetUUID }) {
             quickTargetUUID = built.first(where: { !$0.isMain && !$0.isBuiltIn })?.uuid
                 ?? built.first(where: { !$0.isMain })?.uuid
@@ -270,50 +288,96 @@ final class DisplayManager: ObservableObject {
 
         self.displays = built
         onDisplaysChanged?(built)
+
+        if probeDDC {
+            probeActiveDDCInputs(for: built)
+        }
     }
 
     func canYield(_ display: DisplayDevice) -> Bool {
-        display.isActive && activeDisplayCount > 1
+        display.isActive && activeDisplayCount > 1 && busyUUID == nil
     }
 
     func yieldDisplay(_ display: DisplayDevice, switchInputFirst: DDCInputSource? = nil) {
-        guard display.isActive else { return }
+        guard display.isActive, busyUUID == nil else { return }
         guard activeDisplayCount > 1 else {
-            showBanner("Cannot yield the last active display.", kind: .warning)
+            showBanner("Safety guard: cannot yield the last active display.", kind: .warning)
             return
         }
 
-        if let input = switchInputFirst {
-            let extIdx = externalIndex(for: display)
-            try? ddc.switchInput(forIOLocation: display.ioLocation, externalDisplayIndex: extIdx, to: input)
-            usleep(120_000)
+        let targetInput: DDCInputSource?
+        if let explicit = switchInputFirst {
+            targetInput = explicit
+        } else if autoSwitchDDCBeforeYield && display.hasDDCService {
+            targetInput = preferredInputs[display.uuid] ?? defaultPCInput
+        } else {
+            targetInput = nil
         }
 
-        do {
-            yieldedDisplayIDs[display.uuid] = display.displayID
-            try bridge.setDisplayEnabled(display.displayID, enabled: false, persistAcrossRestart: false)
-            if let input = switchInputFirst {
-                showBanner("Switched \(display.effectiveName) to \(input.shortLabel) & cut Mac signal.", kind: .success)
-            } else {
-                showBanner("Yielded \(display.effectiveName) — signal cut.", kind: .success)
+        busyUUID = display.uuid
+        let allLocs = displays.map(\.ioLocation)
+        let extIdx = externalIndex(for: display)
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.busyUUID = nil }
+
+            var ddcSwitched = false
+            if let input = targetInput {
+                do {
+                    try await self.ddc.switchInput(
+                        forIOLocation: display.ioLocation,
+                        allIOLocations: allLocs,
+                        externalDisplayIndex: extIdx,
+                        to: input
+                    )
+                    ddcSwitched = true
+                    try? await Task.sleep(nanoseconds: 120_000_000)
+                } catch {
+                    // Proceed with WindowServer signal cut even if DDC wasn't acknowledged
+                }
             }
-            scheduleRefresh(delay: 0.35)
-        } catch {
-            yieldedDisplayIDs.removeValue(forKey: display.uuid)
-            showBanner(error.localizedDescription, kind: .error)
+
+            do {
+                self.yieldedDisplayIDs[display.uuid] = display.displayID
+                try self.bridge.setDisplayEnabled(display.displayID, enabled: false, persistAcrossRestart: false)
+                if let input = targetInput, ddcSwitched {
+                    self.showBanner("Switched \(display.effectiveName) to \(input.shortLabel) & cut Mac signal.", kind: .success)
+                } else {
+                    self.showBanner("Yielded \(display.effectiveName) — Mac signal cut.", kind: .success)
+                }
+                self.scheduleRefresh(delay: 0.4)
+            } catch {
+                self.yieldedDisplayIDs.removeValue(forKey: display.uuid)
+                self.showBanner(error.localizedDescription, kind: .error)
+            }
         }
     }
 
     func reclaimDisplay(_ display: DisplayDevice) {
-        guard !display.isActive else { return }
+        guard !display.isActive, busyUUID == nil else { return }
+        busyUUID = display.uuid
+
+        // Resolve fresh online CGDirectDisplayID for this UUID in case ID changed after unplug/sleep
+        let targetID = resolveCurrentDisplayID(for: display.uuid) ?? display.displayID
+
         do {
-            try bridge.setDisplayEnabled(display.displayID, enabled: true, persistAcrossRestart: false)
+            try bridge.setDisplayEnabled(targetID, enabled: true, persistAcrossRestart: false)
             yieldedDisplayIDs.removeValue(forKey: display.uuid)
             showBanner("Reclaimed \(display.effectiveName) back to Mac.", kind: .success)
-            scheduleRefresh(delay: 0.45)
+            scheduleRefresh(delay: 0.5)
         } catch {
-            showBanner(error.localizedDescription, kind: .error)
+            // Fallback: enable all currently inactive online displays
+            let inactiveOnline = findInactiveOnlineDisplayIDs()
+            if !inactiveOnline.isEmpty, (try? bridge.enableDisplays(inactiveOnline, persistAcrossRestart: false)) != nil {
+                yieldedDisplayIDs.removeValue(forKey: display.uuid)
+                showBanner("Reclaimed \(display.effectiveName) back to Mac.", kind: .success)
+                scheduleRefresh(delay: 0.5)
+            } else {
+                showBanner(error.localizedDescription, kind: .error)
+            }
         }
+        busyUUID = nil
     }
 
     func toggleDisplay(_ display: DisplayDevice) {
@@ -337,9 +401,9 @@ final class DisplayManager: ObservableObject {
     }
 
     func restoreAllDisplays() {
-        let disabledIDs = displays.filter { !$0.isActive }.map(\.displayID)
-        let extraIDs = yieldedDisplayIDs.values.filter { !disabledIDs.contains($0) }
-        let allIDs = disabledIDs + extraIDs
+        let inactiveOnline = findInactiveOnlineDisplayIDs()
+        let tracked = displays.filter { !$0.isActive }.map(\.displayID) + Array(yieldedDisplayIDs.values)
+        let allIDs = Array(Set(inactiveOnline + tracked))
 
         guard !allIDs.isEmpty else {
             showBanner("All connected displays are already active.", kind: .info)
@@ -350,20 +414,33 @@ final class DisplayManager: ObservableObject {
             try bridge.enableDisplays(allIDs, persistAcrossRestart: false)
             yieldedDisplayIDs.removeAll()
             showBanner("Restored all displays to macOS.", kind: .success)
-            scheduleRefresh(delay: 0.45)
+            scheduleRefresh(delay: 0.5)
         } catch {
             showBanner(error.localizedDescription, kind: .error)
         }
     }
 
     func switchDDCInput(for display: DisplayDevice, to input: DDCInputSource) {
+        guard busyUUID == nil else { return }
+        busyUUID = display.uuid
+        let allLocs = displays.map(\.ioLocation)
         let extIdx = externalIndex(for: display)
-        do {
-            try ddc.switchInput(forIOLocation: display.ioLocation, externalDisplayIndex: extIdx, to: input)
-            setPreferredInput(input, for: display.uuid)
-            showBanner("Sent \(input.label) command to \(display.effectiveName).", kind: .success)
-        } catch {
-            showBanner(error.localizedDescription, kind: .error)
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.busyUUID = nil }
+            do {
+                try await self.ddc.switchInput(
+                    forIOLocation: display.ioLocation,
+                    allIOLocations: allLocs,
+                    externalDisplayIndex: extIdx,
+                    to: input
+                )
+                self.setPreferredInput(input, for: display.uuid)
+                self.showBanner("Switched \(display.effectiveName) to \(input.label).", kind: .success)
+            } catch {
+                self.showBanner(error.localizedDescription, kind: .error)
+            }
         }
     }
 
@@ -375,11 +452,11 @@ final class DisplayManager: ObservableObject {
             customNames[uuid] = trimmed
         }
         defaults.set(customNames, forKey: Keys.customNames)
-        refreshDisplays()
+        refreshDisplays(probeDDC: false)
     }
 
     func preferredInput(for uuid: String) -> DDCInputSource {
-        preferredInputs[uuid] ?? .displayPort1
+        preferredInputs[uuid] ?? defaultPCInput
     }
 
     func setPreferredInput(_ input: DDCInputSource, for uuid: String) {
@@ -398,18 +475,61 @@ final class DisplayManager: ObservableObject {
             }
             syncLaunchAtLoginState()
         } catch {
-            showBanner("Launch at Login requires running from the .app bundle.", kind: .warning)
+            showBanner("Launch at Login requires running from /Applications/DisplayYield.app.", kind: .warning)
             syncLaunchAtLoginState()
         }
     }
 
     func handleApplicationWillTerminate() {
         guard restoreOnQuit else { return }
-        let disabledIDs = displays.filter { !$0.isActive }.map(\.displayID)
-        let extraIDs = yieldedDisplayIDs.values.filter { !disabledIDs.contains($0) }
-        let allIDs = disabledIDs + extraIDs
+        let inactiveOnline = findInactiveOnlineDisplayIDs()
+        let tracked = displays.filter { !$0.isActive }.map(\.displayID) + Array(yieldedDisplayIDs.values)
+        let allIDs = Array(Set(inactiveOnline + tracked))
         guard !allIDs.isEmpty else { return }
         try? bridge.enableDisplays(allIDs, persistAcrossRestart: false)
+    }
+
+    private func probeActiveDDCInputs(for snapshot: [DisplayDevice]) {
+        ddcProbeTask?.cancel()
+        let allLocs = snapshot.map(\.ioLocation)
+        let externalSnapshots = snapshot.filter { !$0.isBuiltIn && $0.isActive && $0.hasDDCService }
+        guard !externalSnapshots.isEmpty else { return }
+
+        ddcProbeTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            for (idx, disp) in externalSnapshots.enumerated() {
+                if Task.isCancelled { return }
+                if let current = await self.ddc.readCurrentInput(
+                    forIOLocation: disp.ioLocation,
+                    allIOLocations: allLocs,
+                    externalDisplayIndex: idx
+                ) {
+                    self.knownCurrentInputs[disp.uuid] = current
+                    if let pos = self.displays.firstIndex(where: { $0.uuid == disp.uuid }) {
+                        self.displays[pos].currentDDCInput = current
+                    }
+                }
+            }
+        }
+    }
+
+    private func resolveCurrentDisplayID(for targetUUID: String) -> CGDirectDisplayID? {
+        var onlineIDs = [CGDirectDisplayID](repeating: 0, count: 16)
+        var onlineCount: UInt32 = 0
+        CGGetOnlineDisplayList(UInt32(onlineIDs.count), &onlineIDs, &onlineCount)
+        for id in onlineIDs.prefix(Int(onlineCount)) {
+            if bridge.displayUUID(for: id) == targetUUID {
+                return id
+            }
+        }
+        return nil
+    }
+
+    private func findInactiveOnlineDisplayIDs() -> [CGDirectDisplayID] {
+        var onlineIDs = [CGDirectDisplayID](repeating: 0, count: 16)
+        var onlineCount: UInt32 = 0
+        CGGetOnlineDisplayList(UInt32(onlineIDs.count), &onlineIDs, &onlineCount)
+        return onlineIDs.prefix(Int(onlineCount)).filter { CGDisplayIsActive($0) == 0 }
     }
 
     private func syncLaunchAtLoginState() {
@@ -431,7 +551,7 @@ final class DisplayManager: ObservableObject {
         bannerDismissTask?.cancel()
         statusBanner = StatusBanner(message: message, kind: kind)
         bannerDismissTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 3_500_000_000)
+            try? await Task.sleep(nanoseconds: 3_600_000_000)
             guard !Task.isCancelled else { return }
             self?.statusBanner = nil
         }
@@ -462,6 +582,6 @@ private func displayReconfigurationCallback(
     guard let userInfo else { return }
     let manager = Unmanaged<DisplayManager>.fromOpaque(userInfo).takeUnretainedValue()
     Task { @MainActor in
-        manager.scheduleRefresh(delay: 0.3)
+        manager.scheduleRefresh(delay: 0.35)
     }
 }

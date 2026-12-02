@@ -16,7 +16,6 @@ struct DisplayYieldApp {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
-    private var eventMonitor: Any?
     private let manager = DisplayManager.shared
     private let uiState = PopoverUIState()
     private let hotkeys = HotkeyManager.shared
@@ -31,9 +30,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         manager.handleApplicationWillTerminate()
         hotkeys.setEnabled(false)
-        if let monitor = eventMonitor {
-            NSEvent.removeMonitor(monitor)
-        }
     }
 
     private func setupStatusItem() {
@@ -42,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             button.action = #selector(handleStatusBarClick(_:))
             button.target = self
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.toolTip = "DisplayYield — Yield monitors to your Windows PC"
+            button.toolTip = "DisplayYield — Click to manage displays, right-click for quick actions"
         }
     }
 
@@ -55,7 +51,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let contentView = MenuBarPopoverView(manager: manager, uiState: uiState) {
             NSApp.terminate(nil)
         }
-        popover.contentViewController = NSHostingController(rootView: contentView)
+        let hostingController = NSHostingController(rootView: contentView)
+        hostingController.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = hostingController
     }
 
     private func setupBindings() {
@@ -92,9 +90,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         button.image = image
 
         if manager.hasAnyYieldedDisplay {
-            button.title = " \(manager.yieldedDisplayCount)"
+            button.title = " PC"
+            button.font = .systemFont(ofSize: 10.5, weight: .semibold)
+            button.toolTip = "DisplayYield — \(manager.yieldedDisplayCount) display yielded to PC"
         } else {
             button.title = ""
+            button.toolTip = "DisplayYield — All displays on Mac"
         }
     }
 
@@ -113,24 +114,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private func togglePopover() {
         if popover.isShown {
-            closePopover()
+            popover.performClose(nil)
         } else {
             manager.refreshDisplays()
             guard let button = statusItem.button else { return }
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            startClickOutsideMonitor()
+            popover.contentViewController?.view.window?.makeKey()
         }
     }
 
-    private func closePopover() {
-        popover.performClose(nil)
-        stopClickOutsideMonitor()
-    }
-
     private func showQuickContextMenu() {
-        closePopover()
-        manager.refreshDisplays()
+        if popover.isShown {
+            popover.performClose(nil)
+        }
+        manager.refreshDisplays(probeDDC: false)
 
         let menu = NSMenu()
         let toggleItem = NSMenuItem(
@@ -154,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         menu.addItem(.separator())
 
         let identifyItem = NSMenuItem(
-            title: "Identify Displays",
+            title: "Identify Active Displays",
             action: #selector(identifyAction),
             keyEquivalent: ""
         )
@@ -192,23 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         NSApp.terminate(nil)
     }
 
-    private func startClickOutsideMonitor() {
-        stopClickOutsideMonitor()
-        eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            Task { @MainActor in
-                self?.closePopover()
-            }
-        }
-    }
-
-    private func stopClickOutsideMonitor() {
-        if let monitor = eventMonitor {
-            NSEvent.removeMonitor(monitor)
-            eventMonitor = nil
-        }
-    }
-
     func popoverDidClose(_ notification: Notification) {
-        stopClickOutsideMonitor()
+        uiState.resetTransientState()
     }
 }
